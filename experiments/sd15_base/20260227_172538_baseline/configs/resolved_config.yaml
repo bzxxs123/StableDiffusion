@@ -1,0 +1,16 @@
+model_id: F:/diffusionModel/sd15-diffusers
+revision: null
+use_safetensors: true
+torch_dtype: float16
+device: cuda
+prompt_file: data/prompts/prompts_small.txt
+num_samples: 10
+seed: 42
+seeds: []
+negative_prompt: ''
+num_inference_steps: 30
+guidance_scale: 7.5
+height: 512
+width: 512
+clip_model_id: openai/clip-vit-base-patch32
+fid_real_image_dir: ''

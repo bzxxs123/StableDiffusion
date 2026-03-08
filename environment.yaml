@@ -1,0 +1,17 @@
+name: gi-diffusion
+channels:
+  - pytorch
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - pyyaml
+  - pillow
+  - pytorch
+  - torchvision
+  - pip:
+      - diffusers
+      - transformers
+      - accelerate
+      - torchmetrics
+      - hpsv2==1.2.0

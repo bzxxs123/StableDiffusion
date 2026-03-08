@@ -1,0 +1,56 @@
+{
+  "prompts": [
+    {
+      "id": 0,
+      "prompt": "a photo of a red apple on a wooden table"
+    },
+    {
+      "id": 1,
+      "prompt": "a futuristic city skyline at sunset, ultra detailed"
+    },
+    {
+      "id": 2,
+      "prompt": "a watercolor painting of a mountain lake in spring"
+    },
+    {
+      "id": 3,
+      "prompt": "a cute corgi wearing sunglasses on the beach"
+    },
+    {
+      "id": 4,
+      "prompt": "a cinematic portrait of an astronaut in a jungle"
+    },
+    {
+      "id": 5,
+      "prompt": "an ancient temple in the mist, dramatic lighting"
+    },
+    {
+      "id": 6,
+      "prompt": "a macro photo of a blue butterfly on a flower"
+    },
+    {
+      "id": 7,
+      "prompt": "a cozy cabin in snowy forest at night"
+    },
+    {
+      "id": 8,
+      "prompt": "an isometric illustration of a robot coffee shop"
+    },
+    {
+      "id": 9,
+      "prompt": "a fantasy castle floating above clouds"
+    }
+  ],
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ]
+}

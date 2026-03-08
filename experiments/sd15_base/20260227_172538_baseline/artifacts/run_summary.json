@@ -1,0 +1,7 @@
+{
+  "exp_name": "sd15_base",
+  "run_id": "20260227_172538_baseline",
+  "config": "configs\\sd15_base.yaml",
+  "manifest_path": "F:\\Project\\GraduatedDesign\\GI-Diffusion\\experiments\\sd15_base\\20260227_172538_baseline\\artifacts\\generation_manifest.jsonl",
+  "failed_cases_path": "F:\\Project\\GraduatedDesign\\GI-Diffusion\\experiments\\sd15_base\\20260227_172538_baseline\\logs\\failed_cases.jsonl"
+}

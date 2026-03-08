@@ -1,0 +1,10 @@
+{"index": 0, "id": 0, "prompt": "a photo of a red apple on a wooden table", "seed": 42, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0000_seed42.png"}
+{"index": 1, "id": 1, "prompt": "a futuristic city skyline at sunset, ultra detailed", "seed": 43, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0001_seed43.png"}
+{"index": 2, "id": 2, "prompt": "a watercolor painting of a mountain lake in spring", "seed": 44, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0002_seed44.png"}
+{"index": 3, "id": 3, "prompt": "a cute corgi wearing sunglasses on the beach", "seed": 45, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0003_seed45.png"}
+{"index": 4, "id": 4, "prompt": "a cinematic portrait of an astronaut in a jungle", "seed": 46, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0004_seed46.png"}
+{"index": 5, "id": 5, "prompt": "an ancient temple in the mist, dramatic lighting", "seed": 47, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0005_seed47.png"}
+{"index": 6, "id": 6, "prompt": "a macro photo of a blue butterfly on a flower", "seed": 48, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0006_seed48.png"}
+{"index": 7, "id": 7, "prompt": "a cozy cabin in snowy forest at night", "seed": 49, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0007_seed49.png"}
+{"index": 8, "id": 8, "prompt": "an isometric illustration of a robot coffee shop", "seed": 50, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0008_seed50.png"}
+{"index": 9, "id": 9, "prompt": "a fantasy castle floating above clouds", "seed": 51, "image_path": "experiments\\sd15_base\\20260227_172538_baseline\\images\\0009_seed51.png"}

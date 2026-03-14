@@ -1,0 +1,36 @@
+model_id: F:/diffusionModel/sd15-diffusers
+revision: null
+use_safetensors: true
+torch_dtype: float16
+device: cuda
+
+prompt_file: GI-Diffusion/data/prompts/prompts_initno_small.jsonl
+num_samples: 4
+seed: 42
+seeds: []
+default_token_indices: [2, 5]
+
+negative_prompt: ""
+num_inference_steps: 30
+guidance_scale: 7.5
+height: 512
+width: 512
+
+tau_cross: 0.2
+tau_self: 0.3
+max_step: 50
+max_round: 5
+opt_lr: 0.01
+lambda_cross: 1.0
+lambda_self: 1.0
+lambda_kl: 500.0
+gaussian_smooth_kernel: 3
+gaussian_smooth_sigma: 0.5
+
+use_golden_seed_init: true
+golden_seeds_file: GI-Diffusion/experiments/seed_search/latest/artifacts/golden_seeds.json
+golden_seed_pool_size: 100
+golden_seed_sampling: random
+
+# TODO(v2): automatic token extraction for multi-subject prompts.
+# TODO(v2): support per-prompt adaptive golden-seed pre-selection before INITNO.

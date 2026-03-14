@@ -1,0 +1,885 @@
+
+
+===== PAGE 1 =====
+
+INIT NO: Boosting Text-to-Image Diffusion Models via Initial Noise Optimization
+Xiefan Guo1,2 Jinlin Liu Miaomiao Cui Jiankai Li 1,2 Hongyu Yang3,4 Di Huang1,2*
+1State Key Laboratory of Software Development Environment, Beihang University, Beijing, China
+2School of Computer Science and Engineering, Beihang University, Beijing, China
+3Institute of Artificial Intelligence, Beihang University, Beijing, China
+4Shanghai Artificial Intelligence Laboratory, Shanghai, China
+{xfguo,lijiankai,hongyuyang,dhuang}@buaa.edu.cn
+Abstract
+Recent strides in the development of diffusion models, ex-
+emplified by advancements such as Stable Diffusion, have
+underscored their remarkable prowess in generating visu-
+ally compelling images. However, the imperative of achiev-
+ing a seamless alignment between the generated image and
+the provided prompt persists as a formidable challenge.
+This paper traces the root of these difficulties to invalid
+initial noise, and proposes a solution in the form of Ini-
+tial Noise Optimization ( INIT NO), a paradigm that refines
+this noise. Considering text prompts, not all random noises
+are effective in synthesizing semantically-faithful images.
+We design the cross-attention response score and the self-
+attention conflict score to evaluate the initial noise, bifur-
+cating the initial latent space into valid and invalid sec-
+tors. A strategically crafted noise optimization pipeline is
+developed to guide the initial noise towards valid regions.
+Our method, validated through rigorous experimentation,
+shows a commendable proficiency in generating images in
+strict accordance with text prompts. Our code is available
+at https://github.com/xiefan-guo/initno.
+1. Introduction
+Text-to-Image Synthesis (T2I) stands at the forefront of
+cutting-edge research, dedicated to the generation of au-
+thentic and visually cohesive images from text prompts.
+In the domain of generative models, including generative
+adversarial networks [13, 18–21], variational autoencoders
+[22], and autoregressive models [7, 10, 36, 37], diffu-
+sion models [8, 16] have ascended as a predominant solu-
+tion. The integration of large-scale vision-language models
+[2, 11, 14, 17, 30–32, 40, 41] has propelled noteworthy ad-
+vancements in the text-to-image domain.
+*Corresponding author.
+Stable DiffusionOurs
+Subject mixing
+Incorrect binding
+Subject neglect
+“A rabbit and a turtle.”“A squirrel with a hat.” “A red backpack and a black suitcase.”
+Figure 1. Example results synthesized by SD and ours.
+Despite the training of state-of-the-art T2I diffusion
+models on large-scale text-image datasets, synthesizing im-
+ages precisely aligned with given text prompts remains a
+considerable challenge. Well-documented issues, i.e., sub-
+ject neglect, subject mixing, and incorrect attribute binding,
+as illustrated in Fig. 1, persist. We attribute these challenges
+to the presence of invalid initial noise.
+When different noise inputs are introduced to the T2I dif-
+fusion model with identical text prompts, a substantial dis-
+crepancy is observed in the alignment between images and
+the provided text, as depicted in Fig. 2. This observation
+signifies that not all randomly sampled noise can produce
+visually-consistent images. Depending on the consistency
+between the generated image and the target text, the ini-
+tial latent space can be divided into valid and invalid re-
+gions. Noise sourced from valid regions, when input into
+the T2I diffusion model, results in semantically-reasonable
+image. Consequently, our aim is to direct any initial noise
+towards the valid region, thereby facilitating the generation
+1
+arXiv:2404.04650v1  [cs.CV]  6 Apr 2024
+
+===== PAGE 2 =====
+
+Initial latent space
+Valid
+Invalid
+I
+NIT
+NO
+INITNO(Ours)
+Prompt: “A cat and a dog.”
+Prompt: “An elephant with a crown.”
+Stable Diffusion (Valid)
+Stable Diffusion (Invalid)
+Figure 2. INIT NO. Our investigation dives into the exploration of various random noise configurations and their subsequent influence on
+the generated results. Notably, when different noises are input into SD under identical text prompts, there are marked discrepancy in the
+alignment between the generated image and the given text. Unsuccessful cases are delineated by gray contours, while successful instances
+are indicated by yellow contours. This observation underscores the pivotal role of initial noise in determining the success of the generation
+process. Based on this insight, we divide the initial noise space into valid and invalid regions. Introducing Initial Noise Optimization
+(INIT NO), identified as orange arrow, our method is capable of guiding any initial noise into the valid region, thereby synthesizing high-
+fidelity results (orange contours) that precisely correspond to the given prompt. The same location employs the same random seed.
+of visually-coherent image that faithfully aligns with the in-
+put prompt.
+The core of this paper lies in the concept of Initial Noise
+Optimization (I NIT NO), which encompasses initial latent
+space partitioning and the noise optimization pipeline, re-
+sponsible for defining valid regions and directing initial
+noise navigation, respectively.
+Our study thoroughly examines attention layers in the
+diffusion model, specifically the cross-attention map and
+the self-attention map. The former captures the correlation
+between text and image features, while the latter captures
+the correlation among different spatial positions within the
+image features. These maps effectively measure subject ne-
+glect and subject mixing, respectively (see Fig. 3). With
+these maps, we design the cross-attention response score
+and the self-attention conflict score. By setting score thresh-
+olds, we achieve further partitioning of the initial latent
+space. Interestingly, we find that accurate rendering of the
+subject fosters correct attribute binding.
+The primary challenge in initial noise navigation is to
+balance under-optimization and over-optimization of noise.
+While under-optimization is still plagued by misalignment,
+over-optimization risks deviating from the initial distribu-
+tion, i.e., standard Gaussian distribution, resulting in dis-
+torted images (see Fig. 9). To address this challenge, we
+introduce a carefully-crafted noise optimization pipeline.
+With the explicit modeling of the initial latent space, a novel
+distribution alignment loss is incorporated to ensure the op-
+timized noise adheres to the initial distribution.
+We establish the superiority of the proposed method over
+state-of-the-art approaches in generating semantically ac-
+curate images. Furthermore, our method is plug-and-play
+and seamlessly integrates into existing diffusion models, en-
+abling training-free controllable generation and improving
+alignment with specific conditions, such as layout-to-image
+generation (see Sec. 5.5).
+2. Related Work
+Text-to-image synthesis strives to generate visually-realistic
+image that reflects given text. Early research mainly fo-
+cused on GANs [34, 39, 42–44] and autoregressive mod-
+els [5, 9, 29, 41]. Recently, diffusion models [8, 16] have
+taken over the mainstream, achieving impressive results.
+The incorporation of large-scale vision-language models
+[14, 17, 31, 32, 41] has fostered significant advancements in
+the text-to-image domain. Despite synthesizing highquality
+images, it remains challenging to produce results that prop-
+erly comply with the given text prompt.
+To deal this problem, some works [2, 30, 32, 33, 40]
+expand the network architecture and introduce large lan-
+guage models [28] to better hint embeddings. However,
+these works require training new text-to-image models and
+are not applicable to existing widely used models. Another
+line of work explores training-free improvement strategies,
+consistent with our approach.
+Specifically, Liuet al. [25] propose to use multiple diffu-
+sion models for different concepts and then composite the
+outputs to obtain the final result. This method solves the
+mentioned problem to some extent, but still suffers from
+subject mixing . Feng et al. [12] propose to split the in-
+put text prompt and process the cross attention layers to
+align the tokens and the outputs. Chefer et al. [6] intro-
+duce the concept of Generative Semantic Nursing (GSN),
+and slightly shifts the noisy image at each timestep of the
+denoising process, where the semantic information from the
+text prompt is better considered. Agarwalet al. [1] and Liet
+al. [24] further improve the optimization objective on this
+paradigm for better update direction. However, updating
+the noisy image at each denoising step requires carefully-
+2
+
+===== PAGE 3 =====
+
+Prompt: “A cat and an apple.”
+catCross-attention
+catSelf-attention
+appleCross-attention
+appleSelf-attention
+Timestep 981 
+Prompt: “A rabbit with a crown.”
+rabbitCross-attention
+rabbitSelf-attention
+crownCross-attention
+crownSelf-attention
+Timestep 401 
+Timestep 981 
+𝓢𝐂𝐫𝐨𝐬𝐬𝐀𝐭𝐭𝐧	𝟎.𝟕𝟒𝟑𝟏
+Prompt: “An apple and a pear.”
+appleCross-attention
+appleSelf-attention
+pearCross-attention
+pearSelf-attention
+Timestep 401 
+Timestep 401 
+Timestep 1 
+Timestep 1 
+Timestep 1 
+Timestep 981 𝓢𝐒𝐞𝐥𝐟𝐀𝐭𝐭𝒏	𝟎.𝟒𝟏𝟑𝟗
+Exemplary caseSubject neglectSubject mixing
+Figure 3. Visualization of the attention maps.
+designed optimization parameters, posing a delicate balance
+between under-optimization and over-optimization.
+Different from previous methods, we explore a novel
+path by adjusting the sampled noise in the initial latent
+space, where full optimization is performed. It cleverly
+avoids the trade-off between under-optimization and over-
+optimization, is proven to be efficient and orthogonal to ex-
+isting methods.
+3. Preliminaries
+Stable Diffusion Model. This study focuses on the state-of-
+the-art Stable Diffusion model (SD) [31], belonging to the
+category of latent diffusion models (LDMs). Unlike tradi-
+tional diffusion-based approaches operating directly in the
+image domain, SD functions within the latent space of an
+autoencoder. Specifically, an encoder E (·) learns the map-
+ping from an input image x ∈ X to a latent code z = E (x).
+Subsequently, a decoder D(·) reconstructs the input image,
+aiming for D (E (x)) ≈ x.
+Once the autoencoder is trained, a Denoising Diffusion
+Probabilistic Model (DDPM) [16] operates within the ac-
+quired latent space to generate a denoised version of an in-
+put latent zt at each timestep t. During denoising, the diffu-
+sion model can be conditioned on additional inputs. In the
+case of SD, this condition typically takes the form of a text
+embedding generated by a pre-trained CLIP text encoder
+[27]. The conditioning embedding for the given prompt
+y is denoted as c = fCLIP (y). The DDPM model ϵθ(·),
+parametrized by θ, optimizes the following loss:
+L = Ez∼E(x),c,ϵ∼N (0,1),t
+
+∥ϵ − ϵθ (zt, c, t) ∥2
+2
+
+, (1)
+During inference, a latent variable zT is sampled from
+the standard Gaussian distribution N (0, 1) and subjected
+to sequential denoising procedures of DDPM to derive a re-
+fined latent representation z0. This denoised latent z0 is
+then fed into the decoderD(·) to synthesize the correspond-
+ing image D (z0).
+Cross-attention layer. Text-image correspondence in SD
+is achieved through the cross-attention layer, enabling text
+condition guidance. Specifically, the pre-trained CLIP text
+encoder [27] embeds the text prompty = {y1, y2, · · · , yn}
+into a sequential embedding, serving as the condition c =
+fCLIP (y). Linear projections are then employed to extract
+the key K and value V from c, while the queryQ is mapped
+from the intermediate features of UNet. The cross-attention
+map Ac is computed via:
+Ac = softmax
+ QKT
+√
+d
+
+, (2)
+where d is the channel dimension. For ease of representa-
+tion, we omit the denoising timestept. We denote the atten-
+tion map that corresponds to the i-th text token as Ac
+yi, and
+Ac
+yi [x, y] is the probability assigned to text tokenyi for the
+(x, y)-th spatial patch of the intermediate feature map.
+Self-attention layer. In the self-attention layer, interme-
+diate features serve as the key K and value V instead of
+the text condition c, allowing synthesis of globally coher-
+ent structures by correlating image tokens across diverse re-
+gions. The self-attention map As is computed using the
+same formula as Eq. 2, and As
+x,y denotes the attention map
+that corresponds to the (x, y)-th spatial patch.
+4. INIT NO
+The core of our methed is the Initial Noise Optimization
+(INIT NO), which comprises the initial latent space parti-
+tioning and the noise optimization pipeline, responsible for
+defining valid regions and steering noise navigation, respec-
+tively. This section provides detailed explanations of both
+components in Sec. 4.1 and 4.2.
+4.1. Initial latent space partitioning
+Prevailing studies [4, 6, 15, 26, 35] demonstrate the infor-
+mativeness of cross-attention maps, elucidating their capa-
+bility to partially quantify the alignment between generated
+image and provided text. In this work, we extend these find-
+ings by thoroughly investigating the self-attention maps,
+which capture inter-spatial correlations within image fea-
+tures. We argue that cross-attention maps and self-attention
+maps can inherently gauge subject neglect and subject mix-
+ing, respectively. Leveraging these maps, we formulate the
+cross-attention response score and the self-attention conflict
+score. By establishing the score threshold, we achieve the
+partitioning of the initial latent space.
+Cross-attention response score. We follow [6] and de-
+rive the final cross-attention map by averaging the cross-
+attention maps in all layers and heads with a resolution of
+16×16 pixels. The aggregated map Ac ∈ R16×16×n con-
+tains n spatial attention maps, each corresponding to a token
+of the text prompt. We also re-weight the attention values
+3
+
+===== PAGE 4 =====
+
+······Valid
+Invalid
+Valid
+Invalid
+Valid
+Invalid
+Valid
+Invalid
+Valid
+Invalid
+Out-of-domain point
+Initial noiseOptimized noisewith A&E
+Denoising DenoisingDenoising
+Denoising DenoisingDenoising
+InitNO In-domainpoint
+···DenoisingDenoising
+···Denoising
+···Denoising
+···DenoisingDenoising Failure case
+Timestep T (Initial latent space)Timestep T - 1 Timestep iTimestep i - 1 Timestep 0······
+Figure 4. Comparison of Attend-and-Excite with our method. Attend-and-Excite suffers from the trade-off between under-optimization
+and over-optimization. Under-optimization (lower path) remains confined to invalid regions, while over-optimization (upper path) carries
+the risk of deviating from the distribution of diffusion model. Our approach (middle path) skillfully addresses this challenge by prioritizing
+noise optimization in the initial latent space, ensuring sufficient and appropriate optimization.
+Prompt: “A cat and an dog.”
+011020 (A&E)30100
+Figure 5. Effect of the scale factor of Attend-and-Excite. Given
+the same text prompt, we adjust the scale factor of Attend-and-
+Excite [6], 20 is used in the original work. Images of varying
+quality are synthesized, and the red box indicates the highest qual-
+ity image. Images on the same row share an identical random seed.
+by ignoring the attention of the specialized token sot and
+performing a softmax operation on the remaining tokens.
+Fig. 3 shows the cross-attention map for each subject to-
+ken, reflecting the spatial layout information corresponding
+to the generated image. Notably, a proficient denoising pro-
+cess can assign sufficiently high cross-attention responses
+to each subject during the early stages.
+Conversely, a low attention response can lead to the ab-
+sence of the target subject, i.e., subject neglect. As depicted
+in the red box in Fig. 3, the token crown registers a sig-
+nificantly lower response thanrabbit in the initial denoising
+step, and crown is missing from the generated image. Build-
+ing upon the insights from [6], we define the cross-attention
+response score as:
+SCrossAttn = 1 − min
+yi∈Y
+max
+
+Ac
+yi
+
+, (3)
+where Y denotes the set of target tokens. Specifically, in this
+work, SCrossAttn is calculated over the initial noise and the
+first denoising step. We further define the cross-attention
+response score threshold τc, empirically set to 0.2 in our ex-
+periments, where scores below this threshold are classified
+as valid, and those above are deemed invalid.
+Self-attention conflict score. Consistent with the cross-
+attention map extraction strategy, we extract the final self-
+attention map As ∈ R16×16×(16×16). For the subject token
+yi of interest, we first query the spatial coordinates (xi, yi)
+corresponding to its maximum cross-attention value:
+xi, yi = arg max
+x,y
+Ac
+yi [x, y] . (4)
+Subsequently, we obtain its corresponding self-attention
+map As
+xi,yi, as shown in Fig. 3. For an exemplary de-
+noising process, the self-attention maps of different sub-
+ject tokens can be distinctly partitioned in the spatial do-
+main. However, existing diffusion models, e.g., SD, suffer
+from self-attention map overlap, leading to a failure case of
+subject mixing. As indicated in the blue box in Fig. 3, the
+self-attention maps of apple and pear significantly overlap,
+resulting in a combination of both. To quantify this phe-
+nomenon, we introduce the self-attention conflict score:
+SSelfAttn =
+X
+yi,yj ∈Y,∀i<j
+f (yi, yj)
+N ,
+f (yi, yj) =
+P
+x,y min
+
+As
+xi,yi [x, y] , As
+xj ,yj [x, y]
+
+P
+x,y
+
+Asxi,yi [x, y] + Asxj ,yj [x, y]
+ ,
+(5)
+where N is the number of pairs of yi and yj. SSelfAttn is
+also calculated based on the initial noise and the first de-
+noising step. We further define the self-attention conflict
+score threshold τs, set to 0.3 in our experiments. Scores
+below τs are classified as valid, and those above as invalid.
+Finally, we define the initial noise that passes both the
+cross-attention response score test and the self-attention
+conflict test as valid noise, and vice versa as invalid.
+4.2. Noise optimization pipeline
+As illustrated in Fig. 4, existing methods most relevant
+to ours, represented by Attend-and-Excite [6], modify the
+noisy image at each denoising step, and encourage it to bet-
+ter encapsulate the semantic information from text. How-
+ever, they necessitate meticulously calibrated optimization
+4
+
+===== PAGE 5 =====
+
+parameters. As shown in Fig. 5, different optimization
+parameter settings directly affect the final generated im-
+age. Under-optimization leads to subpar quality, while over-
+optimization skews the noisy image away from the distribu-
+tion of SD, resulting in an out-of-domain image. Moreover,
+even with the same text prompt, optimal parameters vary
+with noise, making case-specific tuning a laborious task.
+We bypass this challenge by prioritizing noise optimiza-
+tion in the initial latent space, ensuring sufficient and appro-
+priate adjustment. Specifically, INIT NO is exclusively ded-
+icated to navigating within the initial latent space, moving
+randomly sampled initial noise into the valid region. Unlike
+denoising processes that implicitly model the noisy image
+distribution, the initial latent space typically adheres to a
+standard Gaussian distribution, providing an avenue to re-
+strict the optimized noise to the domain.
+Noise update strategy. Given a noise ϵ ∈ N (0, 1), as
+opposed to the commonly used incremental update: ϵ′ ←
+ϵ + ∆ϵ, we adopt a distribution optimization strategy to up-
+date the noise:
+µ′ ← µ + ∆µ, σ ′ ← σ + ∆σ, (6)
+where µ and σ are the mean and standard deviation of the
+Gaussian distribution, initialized to 0 and 1, respectively.
+Thus, we have: ϵ′ ← µ′ + σ′ϵ, and ϵ′ ∼ N
+
+µ′, σ′2
+
+.
+Loss functions. We employ a joint loss for optimizing ini-
+tial noise, comprising cross-attention response loss, self-
+attention conflict loss, and distribution alignment loss. In-
+tuitively, the first two are formulated as:
+LCrossAttn = SCrossAttn, LSelfAttn = SSelfAttn. (7)
+The distribution alignment loss utilizes Kullback-Leibler
+divergence [22] to constrain the consistency between the
+target Gaussian distribution N
+
+µ, σ2
+and the standard
+Gaussian distribution N (0, 1):
+LKL = KL
+
+N
+
+µ, σ2
+∥ N (0, 1)
+
+. (8)
+In summary, the joint loss is written as:
+Ljoint = λ1LCrossAttn + λ2LSelfAttn + λ3LKL, (9)
+where we empirically set λ1 = 1, λ2 = 1, and λ3 = 500.
+Noise optimization procedure. The outlined noise opti-
+mization procedure is encapsulated in Algorithm 1. Sam-
+pling the initial noisezT ∼ N (0, 1), we initialize the learn-
+able parameters µ to 0 and σ to 1. We optimize these pa-
+rameters using the joint loss, ensuring that the optimized
+noise µ + σzT resides within the valid initial latent space.
+The optimization employs the Adam optimizer with a learn-
+ing rate of 1 × 10−2.
+To mitigate computational inefficiency due to exces-
+sively challenging samples, we impose a maximum limit
+Algorithm 1: INIT NO
+Input: A pre-trained T2I diffusion model SD (·), a
+text prompt y, a noise zT , threshold: τc, τs,
+τMaxStep, and τMaxRound.
+Output: Generated image x.
+1 Noise pool P ← {}
+2 for i = 1 to τMaxRound do
+3 Initialize zT ∼ N (0, 1), µ ← 0, σ ← 1
+4 for j = 1 to τMaxStep do
+5 , Ac, As ← SD
+
+µ + σzT , y
+
+6 Calculate SCrossAttn (Eq. 3), SSelfAttn (Eq. 5)
+7 if SCrossAttn < τc and SSelfAttn < τs then
+8 ˆzT ← µ + σzT
+9 Go to step 15 ▷ valid noise
+10 else
+11 Calculate Ljoint (Eq. 9)
+12 µ, σ ← Adam(µ, σ, Ljoint)
+13 Add µ + σzT to P
+14 ˆzT ← arg min
+zT ∈P
+SCrossAttn + SSelfAttn
+15 x, , ← SD
+ˆzT , y
+
+or AE
+ˆzT , y
+
+16 return x
+on optimization iterations, denoted as τMaxStep. If we fail to
+reach the valid region after τMaxStep updates, we resample
+zT , reset µ and σ, and commence a new round of the opti-
+mization process. We also define a maximum limit on opti-
+mization rounds, denoted as τMaxRound. In our experiments,
+we set τMaxStep and τMaxRound as 50 and 5, respectively. For
+a minority of intricate texts where effective noise cannot be
+found within affordable optimization rounds, we opt for the
+noise that minimizes the sum of SCrossAttn and SSelfAttn from
+the existing noise pool P.
+5. Experiments
+5.1. Experimental settings
+Implementation Details. Following [6], we utilize the of-
+ficial Stable Diffusion v1.4 text-to-image model. A fixed
+guidance level of 7.5 is employed. We apply a Gaussian fil-
+ter with a kernel size of 3 and a standard deviation of 0.5
+to smooth the cross-attention map Ac and the self-attention
+map As. For the denoising process, T is set to 50. The
+target token identification process can be performed either
+manually or automatically with the assistance of GPT [3].
+Datasets. We assess our method using the Animal-Animal,
+Animal-Object, and Object-Object datasets [6], which com-
+prise two subjects and selectively assign a color to each sub-
+ject. It is noteworthy that our method is not constrained
+to this scenario, and it can be applied to complex prompts
+containing any number or type of subjects and attributes, as
+5
+
+===== PAGE 6 =====
+
+“A cat and a rabbit.”“A dog and a turtle.”“A frog and a purple balloon.”“A red suitcase and a yellow clock.”
+StableDiffusionDivide-and-BindA-STARAttend-and-ExciteOurs
+Figure 6. Qualitative comparison. Each image is generated with the same text prompt and random seed for all methods. The subject
+tokens are highlighted in underline. Our method shows excellent alignment with text prompts while maintaining a high level of realism.
+discussed in Sec. 5.6 and supplementary material.
+5.2. Qualitative comparison
+Fig. 6 presents a comparative analysis of our results against
+state-of-the-art counterparts, under the same text prompts
+and random seeds. It can be seen that existing methods
+commonly suffer from serious problems of subject mixing.
+For instance, in the case of a cat and a rabbit , conven-
+tional methods frequently yield erroneous outputs charac-
+terized by the fusion of cat faces and rabbit ears. Leverag-
+ing the self-attention conflict mechanism, our method can
+effectively decouple the two concepts of cat and rabbit and
+render them realistically and separately. Concurrently, Sta-
+ble Diffusion [31], Composable Diffusion [25], and Struc-
+ture Diffusion [12] suffer from the issue of subject ne-
+glect. Attend-and-Excite [6], Divide-and-Bind [24], and A-
+STAR [1] adhere to the pattern of adjusting noisy images
+at each denoising step. Given the same text prompt, using
+the same adjustment strategy, the quality of results gener-
+ated by sampling different noises vary significantly. For
+instance, for the prompt a dog and a turtle , only the first
+example produced by Divide-and-Bind [24] is successful.
+In contrast, our method exhibits better generalization and
+adapts to diverse prompts. Furthermore, our approach also
+demonstrates more faithful binding of properties, e.g., yel-
+low clock.
+5.3. Quantitative comparison
+Objective Evaluation. Following to the protocol in [6],
+we quantitatively evaluate the proposed method using CLIP
+Image-Text Similarity and CLIP Text-Text Similarity. For
+each prompt, 64 images are generated, and the average
+CLIP cosine similarity is computed, maintaining consistent
+random seeds across all methods. Specifically, for CLIP
+Image-Text Similarity, we report full prompt similarity (co-
+sine similarity between the full prompt and generated im-
+age) and minimum object similarity (minimum of the sim-
+ilarities between the generated image and each of the two
+subject prompts). For CLIP Text-Text Similarity, text-text
+similarities are computed by captioning the generated im-
+ages with BLIP [23] and comparing them with the input
+prompt. As shown in Fig. 7, the proposed method outper-
+forms other approaches.
+User study. We also conduct a subjective user study involv-
+ing 12 volunteers with expertise in image processing. Par-
+ticipants were asked to select the most visually-appealing
+6
+
+===== PAGE 7 =====
+
+0.290.30.310.320.330.340.35
+Average CLIP Image-Text SimilarityAnimal-Animal
+0.310.320.330.340.350.360.37
+Average CLIP Image-Text SimilarityAnimal-Object
+0.220.230.240.250.260.27
+Average CLIP Image-Text SimilarityAnimal-Object
+0.20.210.220.230.240.250.26
+Average CLIP Image-Text SimilarityAnimal-Animal
+0.650.70.750.80.85
+Average CLIP Text-Text SimilarityAnimal-Animal
+Full Prompt SimilarityMinimum Object SimilarityAverage CLIP Text-Text similarityFull Prompt SimilarityMinimum Object Similarity
+Ours
+Attend-and-Excite (ICLR 2023)A-STAR (ICCV 2023)Divide-and-Bind (BMVC 2023)
+Stable Diffusion (CVPR 2022)Structure Diffusion (ICLR 2023)Composable Diffusion (ECCV 2022)
+0.310.320.330.340.350.360.37
+Average CLIP Image-Text SimilarityObject-Object
+0.220.230.240.250.260.270.28
+Average CLIP Image-Text SimilarityObject-Object
+0.740.760.780.80.820.84
+Average CLIP Text-Text SimilarityAnimal-Object
+0.720.740.760.780.80.820.84
+Average CLIP Text-Text SimilarityObject-Object
+Full Prompt SimilarityMinimum Object SimilarityAverage CLIP Text-Text similarityAverage CLIP Text-Text similarity
+Figure 7. Objective evaluation. Average CLIP Image-Text Similarity, including Full Prompt Similarity and Minimum Object Similarity,
+and Average CLIP Text-Text Similarity are reported for the quantitative measurement.Higher is better.
+“An apple and a pear.”
+Stable Diffusion
+Attend-&-ExciteAttend-&-Excite w/ ℒ!"#$$!#%&'()*Attend-&-Excite w/ 𝓛𝐒𝐞𝐥𝐟𝐀𝐭𝐭𝐧
+Ours w/o ℒ23'45**%Ours w/ ℒ!"#$$!#%&'()*Ours
+Figure 8. Visualization of effects of LSelfAttn.
+Method User study
+Stable Diffusion [31] 4.17%
+Composable Diffusion [25] 2.50%
+Structure Diffusion [12] 3.33%
+Attend-and-Excite [6] 14.17%
+Divide-and-Bind [24] 6.67%
+A-STAR [1] 5.83%
+INIT NO (Ours) 63.33%
+Table 1. User study. INIT NO performs over other counterparts.
+and semantically-faithful image from those generated by
+our proposed method and the state-of-the-art approaches.
+Specifically, each participant has 20 questions. We tally the
+votes and show the statistics in Table 1. Our method per-
+forms favorably against the other methods.
+Inference time. Evaluated on a single Tesla V100 (32GB),
+100 images with a resolution of 512 ×512 pixels are ran-
+domly generated, SD synthesizes an image in an average of
+8.34 seconds, while our method takes 18.93 seconds.
+5.4. Ablation study
+On self-attention conflict loss. The self-attention conflict
+loss is designed to address the subject mixing issue arising
+“A bird and a orange dog.”
+w/ ℒ!" w/o ℒ!"
+random noise𝒩(𝟎,𝟏)
+Figure 9. Visualization of effects of LKL.
+from self-attention map overlap, and it can be effortlessly
+incorporated into existing methods. As depicted in Fig. 8,
+the self-attention conflict loss effectively addresses the mix-
+ing issue between apple and pear. We also experiment with
+a cross-attention conflict loss [1], which replaces the self-
+attention map with cross-attention ones, but it did not pro-
+duce satisfactory results. We surmise this is due to the in-
+accurate text embedding extracted by CLIP. Conversely, the
+self-attention map offers a more intuitive solution.
+On distribution alignment loss. The distribution align-
+ment loss is introduced to ensure that the optimized noise
+ˆzT adheres to the standard Gaussian distribution. As visu-
+alized in the t-SNE plot of initial noise in Fig. 9, without
+constraints, the optimized noise may deviate from the stan-
+dard Gaussian distribution, resulting in distorted results.
+5.5. Grounded Text-to-Image
+INIT NO is a plug-and-play approach that can be effort-
+lessly integrated with existing diffusion models to enable
+training-free controllable generation, such as layout-to-
+image, mask-to-image generation, etc. As demonstrated in
+Fig. 11, we incorporate I NIT NO into BoxDiff [38], where
+modifications to the intermediate noisy image are trans-
+ferred to the initial latent space, resulting in the synthesis
+7
+
+===== PAGE 8 =====
+
+“A cat and a turtle in the library.”“A white sheep and a red car on the street.”“A brown dog wearing a hat curled up next to a warm fireplace.”“A lion drinks water by the river, with a mountain behind it and the moon in the sky.”
+StructureDiffusionOurs
+Figure 10. Qualitative comparison with complex text prompts. Each image is generated with the same text prompt and random seed for
+all methods. The subject tokens are highlighted in underline.
+“A cat and sunflowers, Van Gogh style.”“A white rabbit and a yellow dog are eating in a restaurant.”
+OursStable DiffusionBoxDiff
+Figure 11. Grounded Text-to-Image. Due to sufficient adjust-
+ments, INIT NO generates more accurately location-aware cat.
+of faithful and location-aware images.
+5.6. More results
+Complex prompts. Fig. 10 presents examples of com-
+plex prompts, inclusive of prompts with three or more sub-
+jects and intricate attributes. The synthesis of high-fidelity
+images is demonstrated, underscoring the capacity of our
+method to manage complex semantic scenes.
+Visualization of the attention maps. Following [6], we
+also provide a visualization of the final cross-attention map
+for each subject token after denoising process in Fig. 12.
+Our method achieves reasonable attention allocation, lead-
+ing to semantically-consistent results.
+6. Conclusion
+The core of our methed is the Initial Noise Optimization
+(INIT NO), which consists of the initial latent space parti-
+“A bow and a bench.”
+bowbenchbowbench
+“A red balloon and a black suitcase.”
+balloonsuitcaseballoonsuitcase
+Stable DiffusionOurs
+Figure 12. Visualization of the final cross-attention maps.
+tioning and the noise optimization pipeline, responsible for
+defining valid regions and steering noise navigation, respec-
+tively. Specifically, we investigate the utility of attention
+maps in the diffusion model, harnessing them to formu-
+late the cross-attention response score and the self-attention
+conflict score, both instrumental to the partitioning of the
+initial latent space. Moreover, we bypass the complex bal-
+ance between under-optimization and over-optimization of
+noise via a meticulously crafted pipeline that introduces a
+novel distribution alignment loss. We further demonstrate
+the superiority of our approach over existing state-of-the-art
+methods in generating semantically-faithful images, provid-
+ing a versatile plug-and-play solution that effectively inte-
+grates into existing diffusion models for training-free con-
+trollable generation
+Acknowledgment
+This work is partly supported by the National Key R&D
+Program of China (2022ZD0161902), the National Natu-
+ral Science Foundation of China (62022011, 62202031),
+the Research Program of State Key Laboratory of Software
+Development Environment (SKLSDE-2023ZX-14), and the
+Fundamental Research Funds for the Central Universities.
+We also give specical thanks to Alibaba Group for their con-
+tribution to this paper.
+8
+
+===== PAGE 9 =====
+
+References
+[1] Aishwarya Agarwal, Srikrishna Karanam, KJ Joseph,
+Apoorv Saxena, Koustava Goswami, and Balaji Vasan Srini-
+vasan. A-star: Test-time attention segregation and retention
+for text-to-image synthesis. In ICCV, 2023. 2, 6, 7
+[2] Yogesh Balaji, Seungjun Nah, Xun Huang, Arash Vahdat,
+Jiaming Song, Karsten Kreis, Miika Aittala, Timo Aila,
+Samuli Laine, Bryan Catanzaro, et al. ediffi: Text-to-image
+diffusion models with an ensemble of expert denoisers.arXiv
+preprint arXiv:2211.01324, 2022. 1, 2
+[3] Tom Brown, Benjamin Mann, Nick Ryder, Melanie Sub-
+biah, Jared D Kaplan, Prafulla Dhariwal, Arvind Neelakan-
+tan, Pranav Shyam, Girish Sastry, Amanda Askell, et al. Lan-
+guage models are few-shot learners. In NeurIPS, 2020. 5
+[4] Mingdeng Cao, Xintao Wang, Zhongang Qi, Ying Shan, Xi-
+aohu Qie, and Yinqiang Zheng. Masactrl: Tuning-free mu-
+tual self-attention control for consistent image synthesis and
+editing. In ICCV, 2023. 3
+[5] Huiwen Chang, Han Zhang, Jarred Barber, AJ Maschinot,
+Jose Lezama, Lu Jiang, Ming-Hsuan Yang, Kevin Mur-
+phy, William T Freeman, Michael Rubinstein, et al. Muse:
+Text-to-image generation via masked generative transform-
+ers. arXiv preprint arXiv:2301.00704, 2023. 2
+[6] Hila Chefer, Yuval Alaluf, Yael Vinker, Lior Wolf, and
+Daniel Cohen-Or. Attend-and-excite: Attention-based se-
+mantic guidance for text-to-image diffusion models. In SIG-
+GRAPH, 2023. 2, 3, 4, 5, 6, 7, 8
+[7] Mark Chen, Alec Radford, Rewon Child, Jeffrey Wu, Hee-
+woo Jun, David Luan, and Ilya Sutskever. Generative pre-
+training from pixels. In ICML, 2020. 1
+[8] Prafulla Dhariwal and Alexander Nichol. Diffusion models
+beat gans on image synthesis. In NeurIPS, 2021. 1, 2
+[9] Ming Ding, Zhuoyi Yang, Wenyi Hong, Wendi Zheng,
+Chang Zhou, Da Yin, Junyang Lin, Xu Zou, Zhou Shao,
+Hongxia Yang, et al. Cogview: Mastering text-to-image gen-
+eration via transformers. In NeurIPS, 2021. 2
+[10] Patrick Esser, Robin Rombach, and Bjorn Ommer. Taming
+transformers for high-resolution image synthesis. In CVPR,
+2021. 1
+[11] Mengyang Feng, Jinlin Liu, Kai Yu, Yuan Yao, Zheng Hui,
+Xiefan Guo, Xianhui Lin, Haolan Xue, Chen Shi, Xiaowen
+Li, et al. Dreamoving: A human dance video genera-
+tion framework based on diffusion models. arXiv preprint
+arXiv:2312.05107, 2023. 1
+[12] Weixi Feng, Xuehai He, Tsu-Jui Fu, Varun Jampani, Ar-
+jun Reddy Akula, Pradyumna Narayana, Sugato Basu,
+Xin Eric Wang, and William Yang Wang. Training-
+free structured diffusion guidance for compositional text-to-
+image synthesis. In ICLR, 2023. 2, 6, 7
+[13] Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing
+Xu, David Warde-Farley, Sherjil Ozair, Aaron Courville, and
+Yoshua Bengio. Generative adversarial nets. In NeurIPS,
+2014. 1
+[14] Jiatao Gu, Shuangfei Zhai, Yizhe Zhang, Josh Susskind, and
+Navdeep Jaitly. Matryoshka diffusion models.arXiv preprint
+arXiv:2310.15111, 2023. 1, 2
+[15] Amir Hertz, Ron Mokady, Jay Tenenbaum, Kfir Aberman,
+Yael Pritch, and Daniel Cohen-or. Prompt-to-prompt image
+editing with cross-attention control. In ICLR, 2023. 3
+[16] Jonathan Ho, Ajay Jain, and Pieter Abbeel. Denoising diffu-
+sion probabilistic models. In NeurIPS, 2020. 1, 2, 3
+[17] Minguk Kang, Jun-Yan Zhu, Richard Zhang, Jaesik Park,
+Eli Shechtman, Sylvain Paris, and Taesung Park. Scaling up
+gans for text-to-image synthesis. In CVPR, 2023. 1, 2
+[18] Tero Karras, Samuli Laine, and Timo Aila. A style-based
+generator architecture for generative adversarial networks. In
+CVPR, 2019. 1
+[19] Tero Karras, Miika Aittala, Janne Hellsten, Samuli Laine,
+Jaakko Lehtinen, and Timo Aila. Training generative adver-
+sarial networks with limited data. In NeurIPS, 2020.
+[20] Tero Karras, Samuli Laine, Miika Aittala, Janne Hellsten,
+Jaakko Lehtinen, and Timo Aila. Analyzing and improving
+the image quality of stylegan. In CVPR, 2020.
+[21] Tero Karras, Miika Aittala, Samuli Laine, Erik H ¨ark¨onen,
+Janne Hellsten, Jaakko Lehtinen, and Timo Aila. Alias-free
+generative adversarial networks. In NeurIPS, 2021. 1
+[22] Diederik P Kingma and Max Welling. Auto-encoding varia-
+tional bayes. In ICLR, 2014. 1, 5
+[23] Junnan Li, Dongxu Li, Caiming Xiong, and Steven Hoi.
+Blip: Bootstrapping language-image pre-training for unified
+vision-language understanding and generation. In ICML,
+2022. 6
+[24] Yumeng Li, Margret Keuper, Dan Zhang, and Anna Khoreva.
+Divide & bind your attention for improved generative seman-
+tic nursing. In BMVC, 2023. 2, 6, 7
+[25] Nan Liu, Shuang Li, Yilun Du, Antonio Torralba, and
+Joshua B Tenenbaum. Compositional visual generation with
+composable diffusion models. In ECCV, 2022. 2, 6, 7
+[26] Gaurav Parmar, Krishna Kumar Singh, Richard Zhang, Yijun
+Li, Jingwan Lu, and Jun-Yan Zhu. Zero-shot image-to-image
+translation. In SIGGRAPH, 2023. 3
+[27] Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya
+Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry,
+Amanda Askell, Pamela Mishkin, Jack Clark, et al. Learn-
+ing transferable visual models from natural language super-
+vision. In ICML, 2021. 3
+[28] Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee,
+Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li, and
+Peter J Liu. Exploring the limits of transfer learning with
+a unified text-to-text transformer. The Journal of Machine
+Learning Research, 21(1):5485–5551, 2020. 2
+[29] Aditya Ramesh, Mikhail Pavlov, Gabriel Goh, Scott Gray,
+Chelsea V oss, Alec Radford, Mark Chen, and Ilya Sutskever.
+Zero-shot text-to-image generation. In ICML, 2021. 2
+[30] Aditya Ramesh, Prafulla Dhariwal, Alex Nichol, Casey Chu,
+and Mark Chen. Hierarchical text-conditional image gen-
+eration with clip latents. arXiv preprint arXiv:2204.06125,
+2022. 1, 2
+[31] Robin Rombach, Andreas Blattmann, Dominik Lorenz,
+Patrick Esser, and Bj¨orn Ommer. High-resolution image syn-
+thesis with latent diffusion models. In CVPR, 2022. 2, 3, 6,
+7
+9
+
+===== PAGE 10 =====
+
+[32] Chitwan Saharia, William Chan, Saurabh Saxena, Lala
+Li, Jay Whang, Emily L Denton, Kamyar Ghasemipour,
+Raphael Gontijo Lopes, Burcu Karagol Ayan, Tim Salimans,
+et al. Photorealistic text-to-image diffusion models with deep
+language understanding. In NeurIPS, 2022. 1, 2
+[33] Eyal Segalis, Dani Valevski, Danny Lumen, Yossi Matias,
+and Yaniv Leviathan. A picture is worth a thousand words:
+Principled recaptioning improves image generation. arXiv
+preprint arXiv:2310.16656, 2023. 2
+[34] Ming Tao, Hao Tang, Fei Wu, Xiao-Yuan Jing, Bing-Kun
+Bao, and Changsheng Xu. Df-gan: A simple and effective
+baseline for text-to-image synthesis. In CVPR, 2022. 2
+[35] Narek Tumanyan, Michal Geyer, Shai Bagon, and Tali
+Dekel. Plug-and-play diffusion features for text-driven
+image-to-image translation. In CVPR, 2023. 3
+[36] Aaron Van den Oord, Nal Kalchbrenner, Lasse Espeholt,
+Oriol Vinyals, Alex Graves, et al. Conditional image gen-
+eration with pixelcnn decoders. In NeurIPS, 2016. 1
+[37] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszko-
+reit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia
+Polosukhin. Attention is all you need. In NeurIPS, 2017. 1
+[38] Jinheng Xie, Yuexiang Li, Yawen Huang, Haozhe Liu, Wen-
+tian Zhang, Yefeng Zheng, and Mike Zheng Shou. Boxdiff:
+Text-to-image synthesis with training-free box-constrained
+diffusion. In ICCV, 2023. 7
+[39] Tao Xu, Pengchuan Zhang, Qiuyuan Huang, Han Zhang,
+Zhe Gan, Xiaolei Huang, and Xiaodong He. Attngan: Fine-
+grained text to image generation with attentional generative
+adversarial networks. In CVPR, 2018. 2
+[40] Zeyue Xue, Guanglu Song, Qiushan Guo, Boxiao Liu, Zhuo-
+fan Zong, Yu Liu, and Ping Luo. Raphael: Text-to-image
+generation via large mixture of diffusion paths. In NeurIPS,
+2023. 1, 2
+[41] Jiahui Yu, Yuanzhong Xu, Jing Yu Koh, Thang Luong, Gun-
+jan Baid, Zirui Wang, Vijay Vasudevan, Alexander Ku, Yin-
+fei Yang, Burcu Karagol Ayan, et al. Scaling autoregressive
+models for content-rich text-to-image generation. TMLR,
+2022. 1, 2
+[42] Han Zhang, Tao Xu, Hongsheng Li, Shaoting Zhang, Xiao-
+gang Wang, Xiaolei Huang, and Dimitris N Metaxas. Stack-
+gan: Text to photo-realistic image synthesis with stacked
+generative adversarial networks. In ICCV, 2017. 2
+[43] Han Zhang, Jing Yu Koh, Jason Baldridge, Honglak Lee, and
+Yinfei Yang. Cross-modal contrastive learning for text-to-
+image generation. In CVPR, 2021.
+[44] Minfeng Zhu, Pingbo Pan, Wei Chen, and Yi Yang. Dm-
+gan: Dynamic memory generative adversarial networks for
+text-to-image synthesis. In CVPR, 2019. 2
+10

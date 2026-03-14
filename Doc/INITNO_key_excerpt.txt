@@ -1,0 +1,161 @@
+420: denoising processes that implicitly model the noisy image
+421: distribution, the initial latent space typically adheres to a
+422: standard Gaussian distribution, providing an avenue to re-
+423: strict the optimized noise to the domain.
+424: Noise update strategy. Given a noise ϵ ∈ N (0, 1), as
+425: opposed to the commonly used incremental update: ϵ′ ←
+426: ϵ + ∆ϵ, we adopt a distribution optimization strategy to up-
+427: date the noise:
+428: µ′ ← µ + ∆µ, σ ′ ← σ + ∆σ, (6)
+429: where µ and σ are the mean and standard deviation of the
+430: Gaussian distribution, initialized to 0 and 1, respectively.
+431: Thus, we have: ϵ′ ← µ′ + σ′ϵ, and ϵ′ ∼ N
+432: 
+433: µ′, σ′2
+434: 
+435: .
+436: Loss functions. We employ a joint loss for optimizing ini-
+437: tial noise, comprising cross-attention response loss, self-
+438: attention conflict loss, and distribution alignment loss. In-
+439: tuitively, the first two are formulated as:
+440: LCrossAttn = SCrossAttn, LSelfAttn = SSelfAttn. (7)
+441: The distribution alignment loss utilizes Kullback-Leibler
+442: divergence [22] to constrain the consistency between the
+443: target Gaussian distribution N
+444: 
+445: µ, σ2
+446: and the standard
+447: Gaussian distribution N (0, 1):
+448: LKL = KL
+449: 
+450: N
+451: 
+452: µ, σ2
+453: ∥ N (0, 1)
+454: 
+455: . (8)
+456: In summary, the joint loss is written as:
+457: Ljoint = λ1LCrossAttn + λ2LSelfAttn + λ3LKL, (9)
+458: where we empirically set λ1 = 1, λ2 = 1, and λ3 = 500.
+459: Noise optimization procedure. The outlined noise opti-
+460: mization procedure is encapsulated in Algorithm 1. Sam-
+461: pling the initial noisezT ∼ N (0, 1), we initialize the learn-
+462: able parameters µ to 0 and σ to 1. We optimize these pa-
+463: rameters using the joint loss, ensuring that the optimized
+464: noise µ + σzT resides within the valid initial latent space.
+465: The optimization employs the Adam optimizer with a learn-
+466: ing rate of 1 × 10−2.
+467: To mitigate computational inefficiency due to exces-
+468: sively challenging samples, we impose a maximum limit
+469: Algorithm 1: INIT NO
+470: Input: A pre-trained T2I diffusion model SD (·), a
+471: text prompt y, a noise zT , threshold: τc, τs,
+472: τMaxStep, and τMaxRound.
+473: Output: Generated image x.
+474: 1 Noise pool P ← {}
+475: 2 for i = 1 to τMaxRound do
+476: 3 Initialize zT ∼ N (0, 1), µ ← 0, σ ← 1
+477: 4 for j = 1 to τMaxStep do
+478: 5 , Ac, As ← SD
+479: 
+480: µ + σzT , y
+481: 
+482: 6 Calculate SCrossAttn (Eq. 3), SSelfAttn (Eq. 5)
+483: 7 if SCrossAttn < τc and SSelfAttn < τs then
+484: 8 ˆzT ← µ + σzT
+485: 9 Go to step 15 ▷ valid noise
+486: 10 else
+487: 11 Calculate Ljoint (Eq. 9)
+488: 12 µ, σ ← Adam(µ, σ, Ljoint)
+489: 13 Add µ + σzT to P
+490: 14 ˆzT ← arg min
+491: zT ∈P
+492: SCrossAttn + SSelfAttn
+493: 15 x, , ← SD
+494: ˆzT , y
+495: 
+496: or AE
+497: ˆzT , y
+498: 
+499: 16 return x
+500: on optimization iterations, denoted as τMaxStep. If we fail to
+501: reach the valid region after τMaxStep updates, we resample
+502: zT , reset µ and σ, and commence a new round of the opti-
+503: mization process. We also define a maximum limit on opti-
+504: mization rounds, denoted as τMaxRound. In our experiments,
+505: we set τMaxStep and τMaxRound as 50 and 5, respectively. For
+506: a minority of intricate texts where effective noise cannot be
+507: found within affordable optimization rounds, we opt for the
+508: noise that minimizes the sum of SCrossAttn and SSelfAttn from
+509: the existing noise pool P.
+510: 5. Experiments
+511: 5.1. Experimental settings
+512: Implementation Details. Following [6], we utilize the of-
+513: ficial Stable Diffusion v1.4 text-to-image model. A fixed
+514: guidance level of 7.5 is employed. We apply a Gaussian fil-
+515: ter with a kernel size of 3 and a standard deviation of 0.5
+516: to smooth the cross-attention map Ac and the self-attention
+517: map As. For the denoising process, T is set to 50. The
+518: target token identification process can be performed either
+519: manually or automatically with the assistance of GPT [3].
+520: Datasets. We assess our method using the Animal-Animal,
+521: Animal-Object, and Object-Object datasets [6], which com-
+522: prise two subjects and selectively assign a color to each sub-
+523: ject. It is noteworthy that our method is not constrained
+524: to this scenario, and it can be applied to complex prompts
+525: containing any number or type of subjects and attributes, as
+526: 5
+527: 
+528: ===== PAGE 6 =====
+529: 
+530: “A cat and a rabbit.”“A dog and a turtle.”“A frog and a purple balloon.”“A red suitcase and a yellow clock.”
+531: StableDiffusionDivide-and-BindA-STARAttend-and-ExciteOurs
+532: Figure 6. Qualitative comparison. Each image is generated with the same text prompt and random seed for all methods. The subject
+533: tokens are highlighted in underline. Our method shows excellent alignment with text prompts while maintaining a high level of realism.
+534: discussed in Sec. 5.6 and supplementary material.
+535: 5.2. Qualitative comparison
+536: Fig. 6 presents a comparative analysis of our results against
+537: state-of-the-art counterparts, under the same text prompts
+538: and random seeds. It can be seen that existing methods
+539: commonly suffer from serious problems of subject mixing.
+540: For instance, in the case of a cat and a rabbit , conven-
+541: tional methods frequently yield erroneous outputs charac-
+542: terized by the fusion of cat faces and rabbit ears. Leverag-
+543: ing the self-attention conflict mechanism, our method can
+544: effectively decouple the two concepts of cat and rabbit and
+545: render them realistically and separately. Concurrently, Sta-
+546: ble Diffusion [31], Composable Diffusion [25], and Struc-
+547: ture Diffusion [12] suffer from the issue of subject ne-
+548: glect. Attend-and-Excite [6], Divide-and-Bind [24], and A-
+549: STAR [1] adhere to the pattern of adjusting noisy images
+550: at each denoising step. Given the same text prompt, using
+551: the same adjustment strategy, the quality of results gener-
+552: ated by sampling different noises vary significantly. For
+553: instance, for the prompt a dog and a turtle , only the first
+554: example produced by Divide-and-Bind [24] is successful.
+555: In contrast, our method exhibits better generalization and
+556: adapts to diverse prompts. Furthermore, our approach also
+557: demonstrates more faithful binding of properties, e.g., yel-
+558: low clock.
+559: 5.3. Quantitative comparison
+560: Objective Evaluation. Following to the protocol in [6],
+561: we quantitatively evaluate the proposed method using CLIP
+562: Image-Text Similarity and CLIP Text-Text Similarity. For
+563: each prompt, 64 images are generated, and the average
+564: CLIP cosine similarity is computed, maintaining consistent
+565: random seeds across all methods. Specifically, for CLIP
+566: Image-Text Similarity, we report full prompt similarity (co-
+567: sine similarity between the full prompt and generated im-
+568: age) and minimum object similarity (minimum of the sim-
+569: ilarities between the generated image and each of the two
+570: subject prompts). For CLIP Text-Text Similarity, text-text
+571: similarities are computed by captioning the generated im-
+572: ages with BLIP [23] and comparing them with the input
+573: prompt. As shown in Fig. 7, the proposed method outper-
+574: forms other approaches.
+575: User study. We also conduct a subjective user study involv-
+576: ing 12 volunteers with expertise in image processing. Par-
+577: ticipants were asked to select the most visually-appealing
+578: 6
+579: 
+580: ===== PAGE 7 =====

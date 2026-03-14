@@ -1,0 +1,32 @@
+model_id: F:/diffusionModel/sd15-diffusers
+revision: null
+use_safetensors: true
+torch_dtype: float16
+device: cuda
+
+negative_prompt: ""
+num_inference_steps: 30
+guidance_scale: 7.5
+height: 512
+width: 512
+
+candidate_seed_start: 0
+candidate_seed_end: 127
+top_k_fid: 32
+top_k_hpsv2: 32
+
+prompt_file_search: GI-Diffusion/data/prompts/prompts_seed_search.txt
+num_prompts_search: 24
+num_prompts_fid: 24
+num_prompts_hps: 24
+
+prompt_file_validate: GI-Diffusion/data/prompts/prompts_seed_validate.txt
+num_prompts_validate: 24
+
+hpsv2_version: v2.1
+enable_hpsv2: true
+hps_root: F:/Project/GraduatedDesign/GI-Diffusion/models/hpsv2
+
+fid_real_image_dir: "F:/Project/GraduatedDesign/GI-Diffusion/data/real_images/val2017"
+
+random_baseline_seed: 3407

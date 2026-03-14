@@ -1,0 +1,19 @@
+{
+  "clip": {
+    "count": 10,
+    "mean": 0.3418635994195938,
+    "std": 0.029477389281722575,
+    "min": 0.29977554082870483,
+    "max": 0.40913763642311096
+  },
+  "hpsv2": {
+    "count": 0,
+    "value": null,
+    "version": "v2.1",
+    "hps_root": "F:/Project/GraduatedDesign/GI-Diffusion/models/hpsv2",
+    "error": "HPSv2 disabled by config"
+  },
+  "fid": {
+    "value": 371.3207092285156
+  }
+}

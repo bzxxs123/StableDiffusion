@@ -1,0 +1,4 @@
+{"id": 0, "prompt": "a cat and a rabbit", "token_indices": [2, 5]}
+{"id": 1, "prompt": "a dog and a turtle", "token_indices": [2, 5]}
+{"id": 2, "prompt": "a red suitcase and a yellow clock", "token_indices": [3, 7]}
+{"id": 3, "prompt": "a white rabbit and a yellow dog are eating in a restaurant", "token_indices": [3, 8]}

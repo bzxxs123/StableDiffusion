@@ -17,7 +17,7 @@ height: 512
 width: 512
 
 clip_model_id: openai/clip-vit-base-patch32
-enable_hpsv2: true
+enable_hpsv2: false
 hpsv2_version: v2.1
 hps_root: F:/Project/GraduatedDesign/GI-Diffusion/models/hpsv2
-fid_real_image_dir: ""
+fid_real_image_dir: "F:/Project/GraduatedDesign/GI-Diffusion/data/real_images/images_small"
